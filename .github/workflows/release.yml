@@ -1,0 +1,27 @@
+name: Release
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build AppImage
+        run: ./build-appimage.sh
+      - name: Publish AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          images=(AweSun-*-x86_64.AppImage)
+          test "${#images[@]}" -eq 1
+          version="${images[0]#AweSun-}"
+          test "$GITHUB_REF_NAME" = "v${version%-x86_64.AppImage}"
+          gh release create "$GITHUB_REF_NAME" "${images[0]}" --title "$GITHUB_REF_NAME" --generate-notes
